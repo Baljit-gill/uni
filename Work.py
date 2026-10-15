@@ -31,3 +31,8 @@ def load_events(path="events.csv"):
     except FileNotFoundError:
         print("events.csv not found.")
     return events
+
+
+with open('events.csv','r') as file:
+    content = file.read()
+    print(content)
