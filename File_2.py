@@ -60,6 +60,20 @@ def main():
     for event in filtered_events:
         display_event(event)
 
+        while True:
+            book_choice = input(f"Do you want to book '{event.name}'? (y/n): ").strip().lower()
+            if book_choice in {"y", "n"}:
+                break
+            print("Please enter 'y' or 'n'.")
+
+        if book_choice == "y":
+            if event.available > 0:
+                print(f"Booking successful for {event.name}.")
+                event.available -= 1
+                print(f"Spaces left: {event.available}")
+            else:
+                print(f"Sorry, {event.name} is fully booked.")
+
 
 if __name__ == "__main__":
     main()
