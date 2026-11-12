@@ -2,8 +2,11 @@ import Work
 
 print('menu')
 print("options: ")
-print("1. View events")
-
+choice= ("Do you want to view events? (y/n)")
+print("choice")
+print("what cataegory of events do you want to view? (Academic,sports,Career,Social,Workshop)")
+print("what Organizer of events do you want to view? (Student Union, Sports Union, School of science,Computing Society,Careers team,Computing Department,Photography Club, Film Society,International Office,English Society,Debating Society,Business School,Design Society,Library Services,Volenteering Team,Robotics Society)")
+print("what date of events do you want to view? (dd/mm/yyyy)")
 
 if choice.lower() == 'y':
     events = Work.load_events()
@@ -20,3 +23,16 @@ if choice.lower() == 'y':
         print(f"Organiser: {event.organiser}")
         print(f"Description: {event.description}")
         print("-" * 40)
+
+def filter_events(events, category=None, organiser=None, date=None):
+    filtered = []
+    for event in events.values():
+        if category and event.category != category:
+            continue
+        if organiser and event.organiser != organiser:
+            continue
+        if date and event.date != date:
+            continue
+        filtered.append(event)
+    return filtered
+
