@@ -36,8 +36,3 @@ def load_events(path="events.csv"):
 with open('events.csv','r') as file:
     content = file.read()
     print(content)
-
-
-with open('events.csv','r') as file:
-    content = file.read()
-    print(content)

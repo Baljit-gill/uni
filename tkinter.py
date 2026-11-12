@@ -1,44 +1,23 @@
-# importing only  those functions 
-# which are needed
-from tkinter import * 
-from tkinter.ttk import * 
-from time import strftime
+import Work
 
-# creating tkinter window
-root = Tk()
-root.title('Menu Demonstration')
+print('menu')
+print("options: ")
+print("1. View events")
+print("Do you want to view events? (y/n)")
+choice = input("Enter your choice: ")
 
-# Creating Menubar
-menubar = Menu(root)
-
-# Adding File Menu and commands
-file = Menu(menubar, tearoff = 0)
-menubar.add_cascade(label ='File', menu = file)
-file.add_command(label ='New File', command = None)
-file.add_command(label ='Open...', command = None)
-file.add_command(label ='Save', command = None)
-file.add_separator()
-file.add_command(label ='Exit', command = root.destroy)
-
-# Adding Edit Menu and commands
-edit = Menu(menubar, tearoff = 0)
-menubar.add_cascade(label ='Edit', menu = edit)
-edit.add_command(label ='Cut', command = None)
-edit.add_command(label ='Copy', command = None)
-edit.add_command(label ='Paste', command = None)
-edit.add_command(label ='Select All', command = None)
-edit.add_separator()
-edit.add_command(label ='Find...', command = None)
-edit.add_command(label ='Find again', command = None)
-
-# Adding Help Menu
-help_ = Menu(menubar, tearoff = 0)
-menubar.add_cascade(label ='Help', menu = help_)
-help_.add_command(label ='Tk Help', command = None)
-help_.add_command(label ='Demo', command = None)
-help_.add_separator()
-help_.add_command(label ='About Tk', command = None)
-
-# display Menu
-root.config(menu = menubar)
-mainloop()
+if choice.lower() == 'y':
+    events = Work.load_events()
+    for event_id, event in events.items():
+        print(f"Event ID: {event.event_id}")
+        print(f"Name: {event.name}")
+        print(f"Category: {event.category}")
+        print(f"Date: {event.date}")
+        print(f"Time: {event.time}")
+        print(f"Location: {event.location}")
+        print(f"Capacity: {event.capacity}")
+        print(f"Available Spaces: {event.available}")
+        print(f"Fee: ${event.fee:.2f}")
+        print(f"Organiser: {event.organiser}")
+        print(f"Description: {event.description}")
+        print("-" * 40)
