@@ -28,7 +28,7 @@ def filter_events(events, category=None, organiser=None, date=None):  #filters b
     return filtered
 
 
-def main():
+def main():  #uses the user imputs to filter the events and display them, also allows the user to book an event if they want to
     print("=== Event Menu ===")
     while True:
         choice = input("Do you want to view events? (y/n): ").strip().lower()
@@ -59,7 +59,7 @@ def main():
     for event in filtered_events:
         display_event(event)
 
-        while True:
+        while True: #asks user if they are sure and displays how many spaces left in event
             book_choice = input(f"Do you want to book '{event.name}'? (y/n): ").strip().lower()
             if book_choice in {"y", "n"}:
                 break
