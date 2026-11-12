@@ -36,14 +36,17 @@ if booking_choice.lower() == 'y':
         print("Invalid Event ID.")
 
 book_again = input("Do you want to book another event? (y/n): ")
-if book_again.lower() == 'y':
-    event_id = input("Enter the Event ID you want to book: ")
-    if event_id in events:
-        event = events[event_id]
-        try:
-            event.reserve()
-            print(f"Successfully booked {event.name}. Remaining spaces: {event.available}")
-        except ValueError as e:
-            print(e)
-    else:
-        print("Invalid Event ID.")
+
+while book_again.lower() == 'y':
+    if book_again.lower() == 'y':
+        event_id = input("Enter the Event ID you want to book: ")
+        if event_id in events:
+            event = events[event_id]
+            try:
+                event.reserve()
+                print(f"Successfully booked {event.name}. Remaining spaces: {event.available}")
+            except ValueError as e:
+                print(e)
+        else:
+            print("Invalid Event ID.")
+    book_again = input("Do you want to book another event? (y/n): ")
