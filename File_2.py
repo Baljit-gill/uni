@@ -1,5 +1,4 @@
-import Work
-
+import Work  # importing the work module that reads and prints the exel file
 
 def display_event(event):
     print(f"Event ID: {event.event_id}")
@@ -16,7 +15,7 @@ def display_event(event):
     print("-" * 40)
 
 
-def filter_events(events, category=None, organiser=None, date=None):
+def filter_events(events, category=None, organiser=None, date=None):  #filters by the category, organiser and date of the event
     filtered = []
     for event in events.values():
         if category and event.category.lower() != category.lower():
