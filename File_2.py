@@ -1,4 +1,3 @@
-import Work  # importing the work module that reads the events file
 import difflib
 
 
@@ -51,6 +50,8 @@ def main():  # uses the user inputs to filter the events, display them and book 
     if not ask_yes_no("Do you want to view events? (y/n): "):
         print("No events displayed.")
         return
+
+    import Work  # importing the work module that reads the events file
 
     category = input(
         "What category of events do you want to view? "
