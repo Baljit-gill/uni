@@ -44,6 +44,73 @@ def ask_yes_no(prompt):  # keeps asking until the user types y or n
         print("Please enter 'y' or 'n'.")
 
 
+def choose_event(events):
+    while True:
+        event_id = input("Enter the Event ID you want to book: ").strip().lower()
+        for event in events:
+            if event.event_id.lower() == event_id:
+                return event
+        print("Please enter an Event ID from the list.")
+
+
+def ask_booking_quantity(event):
+    while True:
+        try:
+            quantity = int(input(
+                f"How many spaces do you want to book for '{event.name}'? "
+            ).strip())
+        except ValueError:
+            print("Please enter a whole number.")
+            continue
+
+        if quantity <= 0:
+            print("Please enter a number greater than 0.")
+        elif quantity > event.available:
+            print(f"Only {event.available} spaces are available.")
+        else:
+            return quantity
+
+
+def get_filtered_events(events):
+    category = input(
+        "What category of events do you want to view? "
+        "(Academic, Sports, Career, Social, Workshop) or press Enter for all: "
+    ).strip()
+    filtered_events = filter_events(events, category=category or None)
+    if not filtered_events:
+        print("No matching events found.")
+        return []
+    print("Matching events:")
+    for event in filtered_events:
+        display_event(event)
+
+    organiser = input(
+        "What organiser do you want to view? or press Enter for all: "
+    ).strip()
+    filtered_events = filter_events(
+        events,
+        category=category or None,
+        organiser=organiser or None,
+    )
+    if not filtered_events:
+        print("No matching events found.")
+        return []
+    print("Matching events:")
+    for event in filtered_events:
+        display_event(event)
+
+    date = input("What date do you want to view? (dd/mm/yyyy) or press Enter for all: ").strip()
+    filtered_events = filter_events(
+        events,
+        category=category or None,
+        organiser=organiser or None,
+        date=date or None,
+    )
+    if not filtered_events:
+        print("No matching events found.")
+    return filtered_events
+
+
 def main():  # uses the user inputs to filter the events, display them and book them
     print("=== Event Menu ===")
 
@@ -53,41 +120,36 @@ def main():  # uses the user inputs to filter the events, display them and book 
 
     import Work  # importing the work module that reads the events file
 
-    category = input(
-        "What category of events do you want to view? "
-        "(Academic, Sports, Career, Social, Workshop) or press Enter for all: "
-    ).strip()
-    organiser = input(
-        "What organiser do you want to view? or press Enter for all: "
-    ).strip()
-    date = input("What date do you want to view? (dd/mm/yyyy) or press Enter for all: ").strip()
-
     events = Work.load_events()
-    filtered_events = filter_events(
-        events,
-        category=category or None,
-        organiser=organiser or None,
-        date=date or None,
-    )
-
+    filtered_events = get_filtered_events(events)
     if not filtered_events:
-        print("No matching events found.")
         return
 
-    for event in filtered_events:
-        display_event(event)
+    while True:
+        available_events = [
+            event for event in filtered_events if event.available > 0
+        ]
+        if not available_events:
+            print("No matching events have spaces available.")
+            break
 
-        if ask_yes_no(f"Do you want to book '{event.name}'? (y/n): "):
-            if event.available > 0:
-                event.available -= 1
-                print(f"Booking successful for {event.name}.")
-                print(f"Spaces left: {event.available}")
+        print("Events available to book:")
+        for event in available_events:
+            display_event(event)
 
-                if not ask_yes_no("Do you want to book another event? (y/n): "):
-                    print("Thank you for booking!")
-                    break
-            else:
-                print(f"Sorry, {event.name} is fully booked.")
+        event = choose_event(available_events)
+        quantity = ask_booking_quantity(event)
+        event.available -= quantity
+        print(f"Booking successful for {quantity} space(s) at {event.name}.")
+        print(f"Spaces left: {event.available}")
+
+        if not ask_yes_no("Do you want to book another event? (y/n): "):
+            print("Thank you for booking!")
+            break
+
+        filtered_events = get_filtered_events(events)
+        if not filtered_events:
+            break
 
 
 if __name__ == "__main__":
