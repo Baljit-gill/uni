@@ -1,4 +1,6 @@
-import Work  # importing the work module that reads and prints the exel file
+import Work  # importing the work module that reads the events file
+import difflib
+
 
 def display_event(event):
     print(f"Event ID: {event.event_id}")
@@ -14,13 +16,20 @@ def display_event(event):
     print(f"Description: {event.description}")
     print("-" * 40)
 
+def is_match(user_value, event_value, cutoff=0.7):
+    """True if the two strings are the same, one contains the other, or they're very similar."""
+    user_value = user_value.lower().strip()
+    event_value = event_value.lower().strip()
+    if user_value in event_value:  # partial typing, e.g. "acad" or "union"
+        return True
+    return difflib.SequenceMatcher(None, user_value, event_value).ratio() >= cutoff
 
-def filter_events(events, category=None, organiser=None, date=None):  #filters by the category, organiser and date of the event
+def filter_events(events, category=None, organiser=None, date=None):
     filtered = []
     for event in events.values():
-        if category and event.category.lower() != category.lower():
+        if category and not is_match(category, event.category):
             continue
-        if organiser and event.organiser.lower() != organiser.lower():
+        if organiser and not is_match(organiser, event.organiser):
             continue
         if date and event.date != date:
             continue
@@ -28,15 +37,18 @@ def filter_events(events, category=None, organiser=None, date=None):  #filters b
     return filtered
 
 
-def main():  #uses the user imputs to filter the events and display them, also allows the user to book an event if they want to
-    print("=== Event Menu ===")
+def ask_yes_no(prompt):  # keeps asking until the user types y or n
     while True:
-        choice = input("Do you want to view events? (y/n): ").strip().lower()
-        if choice in {"y", "n"}:
-            break
+        answer = input(prompt).strip().lower()
+        if answer in {"y", "n"}:
+            return answer == "y"
         print("Please enter 'y' or 'n'.")
 
-    if choice != "y":
+
+def main():  # uses the user inputs to filter the events, display them and book them
+    print("=== Event Menu ===")
+
+    if not ask_yes_no("Do you want to view events? (y/n): "):
         print("No events displayed.")
         return
 
@@ -50,7 +62,12 @@ def main():  #uses the user imputs to filter the events and display them, also a
     date = input("What date do you want to view? (dd/mm/yyyy) or press Enter for all: ").strip()
 
     events = Work.load_events()
-    filtered_events = filter_events(events, category=category or None, organiser=organiser or None, date=date or None)
+    filtered_events = filter_events(
+        events,
+        category=category or None,
+        organiser=organiser or None,
+        date=date or None,
+    )
 
     if not filtered_events:
         print("No matching events found.")
@@ -59,17 +76,15 @@ def main():  #uses the user imputs to filter the events and display them, also a
     for event in filtered_events:
         display_event(event)
 
-        while True: #asks user if they are sure and displays how many spaces left in event
-            book_choice = input(f"Do you want to book '{event.name}'? (y/n): ").strip().lower()
-            if book_choice in {"y", "n"}:
-                break
-            print("Please enter 'y' or 'n'.")
-
-        if book_choice == "y":
+        if ask_yes_no(f"Do you want to book '{event.name}'? (y/n): "):
             if event.available > 0:
-                print(f"Booking successful for {event.name}.")
                 event.available -= 1
+                print(f"Booking successful for {event.name}.")
                 print(f"Spaces left: {event.available}")
+
+                if not ask_yes_no("Do you want to book another event? (y/n): "):
+                    print("Thank you for booking!")
+                    break
             else:
                 print(f"Sorry, {event.name} is fully booked.")
 
