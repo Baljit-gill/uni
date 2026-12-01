@@ -71,6 +71,9 @@ def ask_booking_quantity(event): #asks how many books the user wants
 
 
 def get_filtered_events(events):  #asks questions to filtre the data
+    if ask_yes_no("Do you know the Event ID? (y/n): "):
+        return [choose_event(events.values())]
+
     category = input(
         "What category of events do you want to view? "
         "(Academic, Sports, Career, Social, Workshop) or press Enter for all: "
@@ -136,7 +139,11 @@ def main():  # uses the user inputs to filter the events, display them and book 
         for event in available_events:
             display_event(event)
 
-        event = choose_event(available_events)
+        event = (
+            available_events[0]
+            if len(available_events) == 1
+            else choose_event(available_events)
+        )
         quantity = ask_booking_quantity(event)
         event.available -= quantity
         print(f"Booking successful for {quantity} space(s) at {event.name}.")
