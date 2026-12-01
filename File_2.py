@@ -1,4 +1,10 @@
+import csv
 import difflib
+from datetime import datetime
+from pathlib import Path
+
+BOOKINGS_FILE = Path(__file__).with_name("bookings.csv")
+BOOKING_FIELDS = ("EventID", "EventName", "Quantity", "BookedAt")
 
 def display_event(event):
     print(f"Event ID: {event.event_id}")
@@ -70,6 +76,50 @@ def ask_booking_quantity(event): #asks how many books the user wants
             return quantity
 
 
+def load_bookings():
+    if not BOOKINGS_FILE.exists():
+        return []
+    with BOOKINGS_FILE.open(newline="", encoding="utf-8") as file:
+        return list(csv.DictReader(file))
+
+
+def save_booking(event, quantity):
+    needs_header = not BOOKINGS_FILE.exists() or BOOKINGS_FILE.stat().st_size == 0
+    with BOOKINGS_FILE.open("a", newline="", encoding="utf-8") as file:
+        writer = csv.DictWriter(file, fieldnames=BOOKING_FIELDS)
+        if needs_header:
+            writer.writeheader()
+        writer.writerow({
+            "EventID": event.event_id,
+            "EventName": event.name,
+            "Quantity": quantity,
+            "BookedAt": datetime.now().isoformat(timespec="seconds"),
+        })
+
+
+def apply_saved_bookings(events):
+    for booking in load_bookings():
+        event = events.get(booking["EventID"])
+        if event is not None:
+            event.available = max(
+                0, event.available - int(booking["Quantity"])
+            )
+
+
+def display_saved_bookings():
+    bookings = load_bookings()
+    if not bookings:
+        print("No saved bookings found.")
+        return
+
+    print("Saved bookings:")
+    for booking in bookings:
+        print(
+            f"{booking['EventName']} (ID: {booking['EventID']}) - "
+            f"{booking['Quantity']} space(s), booked {booking['BookedAt']}"
+        )
+
+
 def get_filtered_events(events):  #asks questions to filtre the data
     if ask_yes_no("Do you know the Event ID? (y/n): "):
         return [choose_event(events.values())]
@@ -116,6 +166,9 @@ def get_filtered_events(events):  #asks questions to filtre the data
 def main():  # uses the user inputs to filter the events, display them and book them
     print("=== Event Menu ===")
 
+    if ask_yes_no("Do you want to view saved bookings? (y/n): "):
+        display_saved_bookings()
+
     if not ask_yes_no("Do you want to view events? (y/n): "):
         print("No events displayed.")
         return
@@ -123,6 +176,7 @@ def main():  # uses the user inputs to filter the events, display them and book 
     import Work  # importing the work module that reads the events file
 
     events = Work.load_events()
+    apply_saved_bookings(events)
     filtered_events = get_filtered_events(events)
     if not filtered_events:
         return
@@ -145,6 +199,7 @@ def main():  # uses the user inputs to filter the events, display them and book 
             else choose_event(available_events)
         )
         quantity = ask_booking_quantity(event)
+        save_booking(event, quantity)
         event.available -= quantity
         print(f"Booking successful for {quantity} space(s) at {event.name}.")
         print(f"Spaces left: {event.available}")
