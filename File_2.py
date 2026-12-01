@@ -1,6 +1,5 @@
 import difflib
 
-
 def display_event(event):
     print(f"Event ID: {event.event_id}")
     print(f"Name: {event.name}")
@@ -23,7 +22,7 @@ def is_match(user_value, event_value, cutoff=0.7):
         return True
     return difflib.SequenceMatcher(None, user_value, event_value).ratio() >= cutoff
 
-def filter_events(events, category=None, organiser=None, date=None):
+def filter_events(events, category=None, organiser=None, date=None): #filtres the events by comparing the user imput to the data
     filtered = []
     for event in events.values():
         if category and not is_match(category, event.category):
@@ -44,7 +43,7 @@ def ask_yes_no(prompt):  # keeps asking until the user types y or n
         print("Please enter 'y' or 'n'.")
 
 
-def choose_event(events):
+def choose_event(events): #asks user to enter event ID
     while True:
         event_id = input("Enter the Event ID you want to book: ").strip().lower()
         for event in events:
@@ -53,7 +52,7 @@ def choose_event(events):
         print("Please enter an Event ID from the list.")
 
 
-def ask_booking_quantity(event):
+def ask_booking_quantity(event): #asks how many books the user wants
     while True:
         try:
             quantity = int(input(
@@ -71,7 +70,7 @@ def ask_booking_quantity(event):
             return quantity
 
 
-def get_filtered_events(events):
+def get_filtered_events(events):  #asks questions to filtre the data
     category = input(
         "What category of events do you want to view? "
         "(Academic, Sports, Career, Social, Workshop) or press Enter for all: "
@@ -154,4 +153,3 @@ def main():  # uses the user inputs to filter the events, display them and book 
 
 if __name__ == "__main__":
     main()
-
