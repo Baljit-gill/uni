@@ -2,6 +2,7 @@ import csv
 import difflib
 from datetime import datetime
 from pathlib import Path
+import username_and_password
 
 BOOKINGS_FILE = Path(__file__).with_name("bookings.csv")
 BOOKING_FIELDS = ("EventID", "EventName", "Quantity", "BookedAt")
@@ -106,7 +107,7 @@ def apply_saved_bookings(events):
             )
 
 
-def display_saved_bookings():
+def display_saved_bookings(): # shows the saved bookings to the user
     bookings = load_bookings()
     if not bookings:
         print("No saved bookings found.")
