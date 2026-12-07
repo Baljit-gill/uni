@@ -1,4 +1,4 @@
-import csv, json
+import csv
 
 class Event:
     def __init__(self, row):
@@ -14,25 +14,17 @@ class Event:
         self.organiser = row["Organiser"]
         self.description = row["Description"]
 
-    def is_full(self):
-        return self.available <= 0
-
-    def reserve(self):
-        if self.is_full():
-            raise ValueError("Event is full")
-        self.available -= 1
-
 def load_events(path="events.csv"):
     events = {}
+
     try:
-        with open(path, newline="", encoding="utf-8-sig") as f:
-            for row in csv.DictReader(f):
-                events[row["EventID"]] = Event(row)
+        with open(path, newline="", encoding="utf-8-sig") as file:
+
+            for row in csv.DictReader(file):
+                event = Event(row)
+                events[event.event_id] = event
+
     except FileNotFoundError:
-        print("events.csv not found.")
+        print("events.csv not found")
+
     return events
-
-
-with open('events.csv','r') as file:
-    content = file.read()
-    print(content)

@@ -1,218 +1,401 @@
+import tkinter as tk
+from tkinter import ttk, messagebox
 import csv
-import difflib
 from datetime import datetime
-from pathlib import Path
-import username_and_password
 
-BOOKINGS_FILE = Path(__file__).with_name("bookings.csv")
-BOOKING_FIELDS = ("EventID", "EventName", "Quantity", "BookedAt")
-
-def display_event(event):
-    print(f"Event ID: {event.event_id}")
-    print(f"Name: {event.name}")
-    print(f"Category: {event.category}")
-    print(f"Date: {event.date}")
-    print(f"Time: {event.time}")
-    print(f"Location: {event.location}")
-    print(f"Capacity: {event.capacity}")
-    print(f"Available Spaces: {event.available}")
-    print(f"Fee: ${event.fee:.2f}")
-    print(f"Organiser: {event.organiser}")
-    print(f"Description: {event.description}")
-    print("-" * 40)
-
-def is_match(user_value, event_value, cutoff=0.7):
-    """True if the two strings are the same, one contains the other, or they're very similar."""
-    user_value = user_value.lower().strip()
-    event_value = event_value.lower().strip()
-    if user_value in event_value:  # partial typing, e.g. "acad" or "union"
-        return True
-    return difflib.SequenceMatcher(None, user_value, event_value).ratio() >= cutoff
-
-def filter_events(events, category=None, organiser=None, date=None): #filtres the events by comparing the user imput to the data
-    filtered = []
-    for event in events.values():
-        if category and not is_match(category, event.category):
-            continue
-        if organiser and not is_match(organiser, event.organiser):
-            continue
-        if date and event.date != date:
-            continue
-        filtered.append(event)
-    return filtered
+from Work import load_events
 
 
-def ask_yes_no(prompt):  # keeps asking until the user types y or n
-    while True:
-        answer = input(prompt).strip().lower()
-        if answer in {"y", "n"}:
-            return answer == "y"
-        print("Please enter 'y' or 'n'.")
+class BookingManager:
 
+    def __init__(self):
+        self.filename = "bookings.csv"
 
-def choose_event(events): #asks user to enter event ID
-    while True:
-        event_id = input("Enter the Event ID you want to book: ").strip().lower()
-        for event in events:
-            if event.event_id.lower() == event_id:
-                return event
-        print("Please enter an Event ID from the list.")
+    def save_booking(self, event, quantity):
 
-
-def ask_booking_quantity(event): #asks how many books the user wants
-    while True:
         try:
-            quantity = int(input(
-                f"How many spaces do you want to book for '{event.name}'? "
-            ).strip())
-        except ValueError:
-            print("Please enter a whole number.")
-            continue
 
-        if quantity <= 0:
-            print("Please enter a number greater than 0.")
-        elif quantity > event.available:
-            print(f"Only {event.available} spaces are available.")
-        else:
-            return quantity
+            file_exists = False
 
+            try:
+                with open(self.filename, "r"):
+                    file_exists = True
+            except FileNotFoundError:
+                pass
 
-def load_bookings():
-    if not BOOKINGS_FILE.exists():
-        return []
-    with BOOKINGS_FILE.open(newline="", encoding="utf-8") as file:
-        return list(csv.DictReader(file))
+            with open(
+                self.filename,
+                "a",
+                newline="",
+                encoding="utf-8"
+            ) as file:
 
+                writer = csv.writer(file)
 
-def save_booking(event, quantity):
-    needs_header = not BOOKINGS_FILE.exists() or BOOKINGS_FILE.stat().st_size == 0
-    with BOOKINGS_FILE.open("a", newline="", encoding="utf-8") as file:
-        writer = csv.DictWriter(file, fieldnames=BOOKING_FIELDS)
-        if needs_header:
-            writer.writeheader()
-        writer.writerow({
-            "EventID": event.event_id,
-            "EventName": event.name,
-            "Quantity": quantity,
-            "BookedAt": datetime.now().isoformat(timespec="seconds"),
-        })
+                if not file_exists:
+                    writer.writerow(
+                        [
+                            "EventID",
+                            "EventName",
+                            "Quantity",
+                            "BookedAt"
+                        ]
+                    )
 
+                writer.writerow(
+                    [
+                        event.event_id,
+                        event.name,
+                        quantity,
+                        datetime.now()
+                    ]
+                )
 
-def apply_saved_bookings(events):
-    for booking in load_bookings():
-        event = events.get(booking["EventID"])
-        if event is not None:
-            event.available = max(
-                0, event.available - int(booking["Quantity"])
+        except Exception as e:
+
+            messagebox.showerror(
+                "Error",
+                str(e)
             )
 
+    def view_bookings(self):
 
-def display_saved_bookings(): # shows the saved bookings to the user
-    bookings = load_bookings()
-    if not bookings:
-        print("No saved bookings found.")
-        return
+        bookings = []
 
-    print("Saved bookings:")
-    for booking in bookings:
-        print(
-            f"{booking['EventName']} (ID: {booking['EventID']}) - "
-            f"{booking['Quantity']} space(s), booked {booking['BookedAt']}"
+        try:
+
+            with open(
+                self.filename,
+                newline="",
+                encoding="utf-8"
+            ) as file:
+
+                reader = csv.DictReader(file)
+
+                for row in reader:
+                    bookings.append(row)
+
+        except FileNotFoundError:
+            pass
+
+        return bookings
+
+
+class EventBookingApp:
+
+    def __init__(self, root):
+
+        self.root = root
+
+        self.root.title(
+            "University Event Booking System"
         )
 
+        self.root.geometry("1100x700")
 
-def get_filtered_events(events):  #asks questions to filtre the data
-    if ask_yes_no("Do you know the Event ID? (y/n): "):
-        return [choose_event(events.values())]
+        self.booking_manager = BookingManager()
 
-    category = input(
-        "What category of events do you want to view? "
-        "(Academic, Sports, Career, Social, Workshop) or press Enter for all: "
-    ).strip()
-    filtered_events = filter_events(events, category=category or None)
-    if not filtered_events:
-        print("No matching events found.")
-        return []
-    print("Matching events:")
-    for event in filtered_events:
-        display_event(event)
+        self.events = load_events()
 
-    organiser = input(
-        "What organiser do you want to view? or press Enter for all: "
-    ).strip()
-    filtered_events = filter_events(
-        events,
-        category=category or None,
-        organiser=organiser or None,
-    )
-    if not filtered_events:
-        print("No matching events found.")
-        return []
-    print("Matching events:")
-    for event in filtered_events:
-        display_event(event)
+        self.create_widgets()
 
-    date = input("What date do you want to view? (dd/mm/yyyy) or press Enter for all: ").strip()
-    filtered_events = filter_events(
-        events,
-        category=category or None,
-        organiser=organiser or None,
-        date=date or None,
-    )
-    if not filtered_events:
-        print("No matching events found.")
-    return filtered_events
+        self.load_events()
 
+    def create_widgets(self):
 
-def main():  # uses the user inputs to filter the events, display them and book them
-    print("=== Event Menu ===")
-
-    if ask_yes_no("Do you want to view saved bookings? (y/n): "):
-        display_saved_bookings()
-
-    if not ask_yes_no("Do you want to view events? (y/n): "):
-        print("No events displayed.")
-        return
-
-    import Work  # importing the work module that reads the events file
-
-    events = Work.load_events()
-    apply_saved_bookings(events)
-    filtered_events = get_filtered_events(events)
-    if not filtered_events:
-        return
-
-    while True:
-        available_events = [
-            event for event in filtered_events if event.available > 0
-        ]
-        if not available_events:
-            print("No matching events have spaces available.")
-            break
-
-        print("Events available to book:")
-        for event in available_events:
-            display_event(event)
-
-        event = (
-            available_events[0]
-            if len(available_events) == 1
-            else choose_event(available_events)
+        title = tk.Label(
+            self.root,
+            text="University Event Booking System",
+            font=("Arial", 20, "bold")
         )
-        quantity = ask_booking_quantity(event)
-        save_booking(event, quantity)
+
+        title.pack(pady=10)
+
+        filter_frame = tk.Frame(self.root)
+        filter_frame.pack()
+
+        tk.Label(
+            filter_frame,
+            text="Category:"
+        ).grid(
+            row=0,
+            column=0,
+            padx=5
+        )
+
+        self.category_var = tk.StringVar()
+
+        self.category_box = ttk.Combobox(
+            filter_frame,
+            textvariable=self.category_var,
+            values=[
+                "All",
+                "Academic",
+                "Sports",
+                "Career",
+                "Social",
+                "Workshop"
+            ],
+            state="readonly"
+        )
+
+        self.category_box.current(0)
+
+        self.category_box.grid(
+            row=0,
+            column=1,
+            padx=5
+        )
+
+        tk.Button(
+            filter_frame,
+            text="Filter",
+            command=self.filter_events
+        ).grid(
+            row=0,
+            column=2,
+            padx=5
+        )
+
+        self.event_list = tk.Listbox(
+            self.root,
+            width=130,
+            height=15
+        )
+
+        self.event_list.pack(
+            pady=15
+        )
+
+        quantity_frame = tk.Frame(self.root)
+
+        quantity_frame.pack()
+
+        tk.Label(
+            quantity_frame,
+            text="Number of Spaces:"
+        ).pack(
+            side=tk.LEFT,
+            padx=5
+        )
+
+        self.quantity_entry = tk.Entry(
+            quantity_frame,
+            width=10
+        )
+
+        self.quantity_entry.pack(
+            side=tk.LEFT
+        )
+
+        button_frame = tk.Frame(self.root)
+
+        button_frame.pack(
+            pady=10
+        )
+
+        tk.Button(
+            button_frame,
+            text="View Details",
+            width=15,
+            command=self.view_event
+        ).grid(
+            row=0,
+            column=0,
+            padx=10
+        )
+
+        tk.Button(
+            button_frame,
+            text="Book Event",
+            width=15,
+            command=self.book_event
+        ).grid(
+            row=0,
+            column=1,
+            padx=10
+        )
+
+        tk.Button(
+            button_frame,
+            text="View Bookings",
+            width=15,
+            command=self.show_bookings
+        ).grid(
+            row=0,
+            column=2,
+            padx=10
+        )
+
+    def load_events(self):
+
+        self.event_list.delete(
+            0,
+            tk.END
+        )
+
+        for event in self.events.values():
+
+            self.event_list.insert(
+                tk.END,
+                f"{event.event_id} | "
+                f"{event.name} | "
+                f"{event.category} | "
+                f"{event.available} spaces available"
+            )
+
+    def filter_events(self):
+
+        category = self.category_var.get()
+
+        self.event_list.delete(
+            0,
+            tk.END
+        )
+
+        for event in self.events.values():
+
+            if category == "All" or event.category == category:
+
+                self.event_list.insert(
+                    tk.END,
+                    f"{event.event_id} | "
+                    f"{event.name} | "
+                    f"{event.category} | "
+                    f"{event.available} spaces available"
+                )
+
+    def get_selected_event(self):
+
+        selection = self.event_list.curselection()
+
+        if not selection:
+
+            messagebox.showwarning(
+                "Warning",
+                "Please select an event"
+            )
+
+            return None
+
+        selected_line = self.event_list.get(
+            selection[0]
+        )
+
+        event_id = selected_line.split("|")[0].strip()
+
+        return self.events[event_id]
+
+    def view_event(self):
+
+        event = self.get_selected_event()
+
+        if event is None:
+            return
+
+        details = (
+            f"ID: {event.event_id}\n\n"
+            f"Name: {event.name}\n\n"
+            f"Category: {event.category}\n\n"
+            f"Date: {event.date}\n\n"
+            f"Time: {event.time}\n\n"
+            f"Location: {event.location}\n\n"
+            f"Available Spaces: {event.available}\n\n"
+            f"Fee: £{event.fee:.2f}\n\n"
+            f"Organiser: {event.organiser}\n\n"
+            f"Description:\n{event.description}"
+        )
+
+        messagebox.showinfo(
+            "Event Information",
+            details
+        )
+
+    def book_event(self):
+
+        event = self.get_selected_event()
+
+        if event is None:
+            return
+
+        try:
+
+            quantity = int(
+                self.quantity_entry.get()
+            )
+
+        except ValueError:
+
+            messagebox.showerror(
+                "Error",
+                "Enter a valid quantity"
+            )
+
+            return
+
+        if quantity <= 0:
+
+            messagebox.showerror(
+                "Error",
+                "Quantity must be greater than 0"
+            )
+
+            return
+
+        if quantity > event.available:
+
+            messagebox.showerror(
+                "Error",
+                "Not enough spaces available"
+            )
+
+            return
+
         event.available -= quantity
-        print(f"Booking successful for {quantity} space(s) at {event.name}.")
-        print(f"Spaces left: {event.available}")
 
-        if not ask_yes_no("Do you want to book another event? (y/n): "):
-            print("Thank you for booking!")
-            break
+        self.booking_manager.save_booking(
+            event,
+            quantity
+        )
 
-        filtered_events = get_filtered_events(events)
-        if not filtered_events:
-            break
+        self.load_events()
+
+        messagebox.showinfo(
+            "Success",
+            f"Successfully booked {quantity} space(s) for {event.name}"
+        )
+
+    def show_bookings(self):
+
+        bookings = self.booking_manager.view_bookings()
+
+        if not bookings:
+
+            messagebox.showinfo(
+                "Bookings",
+                "No bookings found."
+            )
+
+            return
+
+        text = ""
+
+        for booking in bookings:
+
+            text += (
+                f"Event: {booking['EventName']}\n"
+                f"Spaces: {booking['Quantity']}\n"
+                f"Booked: {booking['BookedAt']}\n\n"
+            )
+
+        messagebox.showinfo(
+            "Saved Bookings",
+            text
+        )
 
 
-if __name__ == "__main__":
-    main()
+root = tk.Tk()
+
+app = EventBookingApp(root)
+
+root.mainloop()
